@@ -5,6 +5,8 @@
 #   ./install.sh --with telegram   Install with optional extras (telegram, spotify, clash) without prompt
 #   ./install.sh --links           Create symlinks only (backs up existing configs)
 #   ./install.sh --sddm            Install/update SDDM glyph theme only (requires sudo)
+#   ./install.sh --sync-state      Copy live glyph.json & rules.json into config/state/
+#   ./install.sh --backup [msg]    Sync state, commit all dotfile changes, and push to GitHub
 set -euo pipefail
 
 DOTS="$(cd "$(dirname "$0")" && pwd)"
@@ -26,7 +28,7 @@ PACMAN=(
     # Terminal & shell
     kitty fish starship fastfetch btop cava eza zoxide direnv
     # Default apps
-    thunar pavucontrol
+    firefox thunar pavucontrol planify
     # Fonts, icons, GTK dark base
     ttf-jetbrains-mono-nerd noto-fonts noto-fonts-cjk noto-fonts-emoji papirus-icon-theme adw-gtk-theme
 )
@@ -49,6 +51,7 @@ LINKS=(
     "config/quickshell/rice                     .config/quickshell/rice"
     "config/quickshell/overview                 .config/quickshell/overview"
     "config/quickshell/rice/rice                .local/bin/rice"
+    "config/hypr/scripts/recorder-toggle        .local/bin/recorder-toggle"
     "config/kitty                               .config/kitty"
     "config/qtengine                            .config/qtengine"
     "$G/term/qtengine.colors                    .config/qtengine.colors"
@@ -184,6 +187,7 @@ services() {
 links() {
     say "symlinks (old files -> $BACKUP)"
     chmod +x "$DOTS/config/hypr/scripts/overview-toggle.sh" \
+             "$DOTS/config/hypr/scripts/recorder-toggle" \
              "$DOTS/config/quickshell/rice/rice" \
              "$DOTS/config/quickshell/glyph/wall/crop-video.py" 2>/dev/null || true
 
@@ -200,8 +204,15 @@ links() {
         ln -s "$src" "$dst"
         echo "  $dst"
     done
-    mkdir -p "$HOME/.config/demonshot" "${XDG_STATE_HOME:-$HOME/.local/state}/rice"
-    echo glyph > "${XDG_STATE_HOME:-$HOME/.local/state}/rice/shell"
+    local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/rice"
+    mkdir -p "$HOME/.config/demonshot" "$state_dir"
+    echo glyph > "$state_dir/shell"
+    if [ -f "$DOTS/config/state/glyph.json" ] && [ ! -e "$state_dir/glyph.json" ]; then
+        sed "s|/home/adicodes|$HOME|g" "$DOTS/config/state/glyph.json" > "$state_dir/glyph.json"
+    fi
+    if [ -f "$DOTS/config/state/rules.json" ] && [ ! -e "$HOME/.config/demonshot/rules.json" ]; then
+        cp -n "$DOTS/config/state/rules.json" "$HOME/.config/demonshot/rules.json"
+    fi
     mkdir -p "$HOME/Pictures/Wallpapers"
     if [ -d "$DOTS/wallpapers" ]; then
         say "installing wallpapers into $HOME/Pictures/Wallpapers (skipping existing)"
@@ -228,6 +239,27 @@ greeter() {
     fi
 }
 
+sync_state() {
+    local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/rice"
+    mkdir -p "$DOTS/config/state"
+    [ -f "$state_dir/glyph.json" ] && cp -a "$state_dir/glyph.json" "$DOTS/config/state/glyph.json"
+    [ -f "$HOME/.config/demonshot/rules.json" ] && cp -a "$HOME/.config/demonshot/rules.json" "$DOTS/config/state/rules.json"
+    say "synced live state into $DOTS/config/state/"
+}
+
+backup_repo() {
+    sync_state
+    local msg="${1:-backup: $(date +%F_%H-%M)}"
+    git -C "$DOTS" add -A
+    if git -C "$DOTS" diff --cached --quiet; then
+        say "no changes to commit"
+    else
+        git -C "$DOTS" commit -m "$msg"
+    fi
+    git -C "$DOTS" push
+    say "dotfiles backed up to remote"
+}
+
 [ "$EUID" -eq 0 ] && { echo "run as your user, not root: sudo asks when it needs to"; exit 1; }
 
 case "${1:-}" in
@@ -235,10 +267,12 @@ case "${1:-}" in
         check_only ;;
     --links) links ;;
     --sddm) greeter ;;
+    --sync-state) sync_state ;;
+    --backup) backup_repo "${2:-}" ;;
     ""|--with) command -v pacman >/dev/null || { echo "packages install on Arch only; on another distro: $0 --links"; exit 1; }
         [ "${1:-}" = --with ] && WITH="${*:2}"
         preflight; extras; packages; services; links; greeter
         [[ " ${WITH//,/ } " == *" spotify "* ]] && say "spotify: launch it, log in, then run spicetify config custom_apps marketplace && spicetify backup apply"
         say "done. reboot and pick Hyprland in sddm" ;;
-    *) echo "usage: $0 [--check | --with telegram,spotify,clash | --links | --sddm]"; exit 1 ;;
+    *) echo "usage: $0 [--check | --with telegram,spotify,clash | --links | --sddm | --sync-state | --backup [msg]]"; exit 1 ;;
 esac

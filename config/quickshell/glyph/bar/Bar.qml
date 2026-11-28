@@ -117,15 +117,30 @@ PanelWindow {
         }
     }
 
-    readonly property bool specialActive: {
-        const spec = Hyprland.focusedMonitor?.lastIpcObject?.specialWorkspace?.name ?? "";
-        if (spec !== "") return true;
-        const ws = Hyprland.workspaces.values.find(w => w.id < 0 && (w.toplevels.values.length > 0));
-        return !!ws;
+    property string activeSpecial: Hyprland.focusedMonitor?.lastIpcObject?.specialWorkspace?.name ?? ""
+    Connections {
+        target: Hyprland
+        function onRawEvent(e) {
+            if (e.name === "activespecial") {
+                const parts = e.data.split(",");
+                const mon = parts[1] ?? "";
+                if (!mon || mon === (root.screen?.name ?? Hyprland.focusedMonitor?.name ?? "")) {
+                    root.activeSpecial = parts[0] ?? "";
+                }
+            }
+        }
     }
 
-    function toggleSpecial() {
-        Hyprland.dispatch("hl.dsp.workspace.toggle_special('special')");
+    readonly property bool musicVisible: root.activeSpecial === "special:music"
+    readonly property bool musicHasWin: {
+        const ws = Hyprland.workspaces.values.find(w => w.name === "special:music");
+        if (ws && ws.toplevels.values.length > 0) return true;
+        return Hyprland.toplevels.values.some(t => t.workspace?.name === "special:music");
+    }
+    readonly property bool spotifyPlaying: Media.playing && String(Media.player?.identity ?? "").toLowerCase().includes("spotify")
+
+    function toggleMusic() {
+        Hyprland.dispatch("require('hyprland.functions').toggle_special('music')");
     }
 
     function getWorkspaceToplevels(wsId) {
@@ -318,50 +333,46 @@ PanelWindow {
 
                 Behavior on spacing { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
 
-                // 1. Логотип Arch / Special Workspace с точечным кольцом Glyph (как в левом баре)
-                Item {
-                    id: archBtn
+                // 1. Spotify / special:music (Super + `) — бесшовная пилюля в стиле воркспейсов
+                Rectangle {
+                    id: musicBtn
                     anchors.verticalCenter: parent.verticalCenter
                     width: 32
                     height: 32
+                    radius: 16
 
+                    readonly property bool hov: musicArea.containsMouse
+
+                    color: root.musicVisible ? Theme.fg
+                         : root.musicHasWin ? (hov ? Qt.rgba(Theme.s2.r, Theme.s2.g, Theme.s2.b, 0.85) : Qt.rgba(Theme.s2.r, Theme.s2.g, Theme.s2.b, 0.5))
+                         : (hov ? Qt.rgba(Theme.s2.r, Theme.s2.g, Theme.s2.b, 0.55) : "transparent")
+
+                    border.width: !root.musicVisible && root.musicHasWin ? 1 : 0
+                    border.color: hov ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.3) : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.1)
+
+                    Behavior on color { ColorAnimation { duration: Theme.t } }
                     Behavior on scale { NumberAnimation { duration: 150 } }
-
-                    // Точечное кольцо Glyph в стиле Nothing OS
-                    Ring {
-                        anchors.fill: parent
-                        anchors.margins: 1
-                        n: 14
-                        dot: 2.2
-                        on: root.specialActive ? Theme.nothingRed : (archArea.containsMouse ? Theme.fg : Theme.grey)
-                        off: Qt.rgba(Theme.s3.r, Theme.s3.g, Theme.s3.b, 0.4)
-                    }
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 20
-                        height: 20
-                        radius: 10
-                        color: root.specialActive ? Qt.rgba(Theme.nothingRed.r, Theme.nothingRed.g, Theme.nothingRed.b, 0.25)
-                             : (archArea.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.1) : "transparent")
-                    }
 
                     Icon {
                         anchors.centerIn: parent
-                        text: root.specialActive ? "\u{EEFE}" : "\u{F08C7}" // Ghost vs Arch
-                        font.pixelSize: 13
-                        color: root.specialActive ? Theme.nothingRed : (archArea.containsMouse ? Theme.fg : Theme.grey)
+                        text: "\uf1bc" // Spotify
+                        font.pixelSize: 15
+                        color: root.musicVisible ? Theme.ink
+                             : (root.spotifyPlaying || musicBtn.hov) ? Theme.fg
+                             : Theme.grey
+                        Behavior on color { ColorAnimation { duration: Theme.t } }
                     }
 
                     MouseArea {
-                        id: archArea
+                        id: musicArea
                         anchors.fill: parent
                         anchors.margins: -4
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onPressed: archBtn.scale = 0.88
-                        onReleased: archBtn.scale = 1.0
-                        onClicked: root.toggleSpecial()
+                        onPressed: musicBtn.scale = 0.88
+                        onReleased: musicBtn.scale = 1.0
+                        onCanceled: musicBtn.scale = 1.0
+                        onClicked: root.toggleMusic()
                         onWheel: wheel => root.onBarWheel(wheel)
                     }
                 }
@@ -461,13 +472,15 @@ PanelWindow {
                 Rectangle {
                     id: lockBtn
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 30
-                    height: 30
-                    radius: 15
-                    color: root.locked ? (lockArea.containsMouse ? Qt.rgba(Theme.s2.r, Theme.s2.g, Theme.s2.b, 0.8) : "transparent")
-                         : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.18)
-                    border.width: root.locked ? (lockArea.containsMouse ? 1 : 0) : 1.2
-                    border.color: root.locked ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.15) : Theme.accent
+                    width: 32
+                    height: 32
+                    radius: 16
+
+                    readonly property bool hov: lockArea.containsMouse
+
+                    color: !root.locked ? (hov ? Qt.rgba(Theme.s2.r, Theme.s2.g, Theme.s2.b, 0.85) : Qt.rgba(Theme.s2.r, Theme.s2.g, Theme.s2.b, 0.5))
+                         : (hov ? Qt.rgba(Theme.s2.r, Theme.s2.g, Theme.s2.b, 0.55) : "transparent")
+                    border.width: 0
 
                     Behavior on color { ColorAnimation { duration: Theme.t } }
                     Behavior on scale { NumberAnimation { duration: 150 } }
@@ -475,9 +488,9 @@ PanelWindow {
                     Icon {
                         anchors.centerIn: parent
                         text: root.locked ? "\u{F033E}" : "\u{F0340}"
-                        font.pixelSize: 13
-                        color: root.locked ? (lockArea.containsMouse ? Theme.fg : Theme.grey)
-                             : (Qt.colorEqual(Theme.accent, Theme.fg) ? Theme.red : Theme.accent)
+                        font.pixelSize: 14
+                        color: (!root.locked || lockBtn.hov) ? Theme.fg : Theme.grey
+                        Behavior on color { ColorAnimation { duration: Theme.t } }
                     }
 
                     MouseArea {
@@ -488,6 +501,7 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onPressed: lockBtn.scale = 0.88
                         onReleased: lockBtn.scale = 1.0
+                        onCanceled: lockBtn.scale = 1.0
                         onClicked: {
                             root.locked = !root.locked;
                             Theme.state.barLocked = root.locked;

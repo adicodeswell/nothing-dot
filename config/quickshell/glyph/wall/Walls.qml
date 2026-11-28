@@ -177,6 +177,8 @@ esac' _ {} "$2" "$3" "$4"`,
             active: root.visible
             sourceComponent: Wall {
                 path: root.files.includes(root.view) ? Theme.wallSrc(root.view) : ""
+                videoPath: root.files.includes(root.view) ? root.view : ""
+                playing: root.shown && root.files.includes(root.view)
                 look: root.look
                 pitch: root.pitch
                 bright: root.bright / 100

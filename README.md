@@ -11,8 +11,8 @@ A complete, customized Arch Linux desktop configuration built on Hyprland (Lua) 
 ## Quick Install (Arch Linux)
 
 ```bash
-git clone https://github.com/akshaytiwary-dev/nothing-dot.git ~/dotfiles
-cd ~/dotfiles
+git clone git@github.com:adicodeswell/nothing-dot.git ~/nothing-dot
+cd ~/nothing-dot
 
 # 1. Recommended: Dry-run check for missing packages and potential system conflicts
 ./install.sh --check
@@ -23,8 +23,10 @@ cd ~/dotfiles
 
 Other installer modes:
 - `./install.sh --with telegram,spotify,clash` — install with optional extras non-interactively
-- `./install.sh --links` — create symlinks & install wallpapers only (backs up existing configs to `~/.dots-backup-<timestamp>/`)
+- `./install.sh --links` — create symlinks & install wallpapers/default state only (backs up existing configs to `~/.dots-backup-<timestamp>/`)
 - `./install.sh --sddm` — install/update only the SDDM `glyph` login theme
+- `./install.sh --sync-state` — sync live `glyph.json` & `rules.json` into `config/state/`
+- `./install.sh --backup [msg]` — sync live state, commit all changes, and push to GitHub
 
 ---
 

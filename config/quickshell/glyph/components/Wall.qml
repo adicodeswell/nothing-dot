@@ -1,19 +1,25 @@
 import QtQuick
+import QtMultimedia
 import qs
 
-// обои: картинка матрицей точек (look 0), серым фото в тон темы (1), цветным (2) или цветными точками (3) — см. shaders/wall.frag.
+// обои: картинка или видео матрицей точек (look 0), серым (1), цветным (2) или цветными точками (3) — см. shaders/wall.frag.
 // Две картинки: та, что на экране, и приходящая. Пришла — волна от origin, в конце меняются ролями, старая выгружается.
 // Пустой path — прозрачно: под обоями сетка и шар. opaque — картинка закрыла всё, то, что под ней, можно не рисовать
 Item {
     id: root
 
     property string path
+    property string videoPath: ""
+    property bool playing: false
     property int look: Theme.state.wallLook
     property real pitch: Theme.state.wallPitch
     property real bright: Theme.state.wallBright / 100
     property point origin: Qt.point(width / 2, height / 2)
     property bool animate: true // false — смена сразу, без волны
-    readonly property bool opaque: fx.hasA > 0 && !run.running
+
+    readonly property bool isVideo: /\.(mp4|webm|mkv|mov|avi)$/i.test(videoPath)
+    readonly property bool liveVideo: isVideo && playing && !run.running && (vidLoader.item?.ready ?? false)
+    readonly property bool opaque: (fx.hasA > 0 && !run.running) || liveVideo
 
     property bool flip: false // кто на экране: false — ia, true — ib
     readonly property Image cur: flip ? ib : ia
@@ -68,6 +74,82 @@ Item {
     Image { id: ia; opacity: 0; asynchronous: true; cache: false; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(root.width, root.height); onStatusChanged: if (root.next === ia) root.check() }
     Image { id: ib; opacity: 0; asynchronous: true; cache: false; fillMode: Image.PreserveAspectCrop; sourceSize: ia.sourceSize; onStatusChanged: if (root.next === ib) root.check() }
 
+    // живые видео-обои: рендерятся в ShaderEffectSource и проходят через тот же wall.frag.qsb (точки, моно, яркость, тема)
+    Loader {
+        id: vidLoader
+        anchors.fill: parent
+        active: root.isVideo && root.sized
+        sourceComponent: Item {
+            id: vidRoot
+            property bool seenFrame: false
+            property bool hasFrame: false
+            readonly property bool ready: hasFrame && player.playbackState === MediaPlayer.PlayingState
+            readonly property alias tex: vidTex
+
+            function sync() {
+                if (root.playing && root.isVideo) player.play();
+                else player.pause();
+            }
+
+            Connections {
+                target: root
+                function onPlayingChanged() { vidRoot.sync(); }
+                function onVideoPathChanged() {
+                    vidRoot.seenFrame = false;
+                    vidRoot.hasFrame = false;
+                    vidRoot.sync();
+                }
+            }
+
+            Component.onCompleted: sync()
+
+            MediaPlayer {
+                id: player
+                source: Theme.url(root.videoPath)
+                loops: MediaPlayer.Infinite
+                videoOutput: videoOut
+                onSourceChanged: {
+                    vidRoot.seenFrame = false;
+                    vidRoot.hasFrame = false;
+                    vidRoot.sync();
+                }
+                onMediaStatusChanged: {
+                    if (mediaStatus === MediaPlayer.LoadedMedia && root.playing && playbackState !== MediaPlayer.PlayingState) {
+                        play();
+                    }
+                }
+                onErrorOccurred: (err, errStr) => console.warn("Wall video error:", err, errStr)
+            }
+
+            VideoOutput {
+                id: videoOut
+                anchors.fill: parent
+                fillMode: VideoOutput.PreserveAspectCrop
+            }
+
+            Connections {
+                target: videoOut.videoSink
+                function onVideoFrameChanged() {
+                    vidRoot.seenFrame = true;
+                    if (root.playing && player.playbackState === MediaPlayer.PlayingState) {
+                        vidTex.scheduleUpdate();
+                    }
+                }
+            }
+
+            ShaderEffectSource {
+                id: vidTex
+                anchors.fill: parent
+                sourceItem: videoOut
+                live: root.playing && player.playbackState === MediaPlayer.PlayingState
+                hideSource: true
+                onScheduledUpdateCompleted: {
+                    if (vidRoot.seenFrame && player.playbackState === MediaPlayer.PlayingState) vidRoot.hasFrame = true;
+                }
+            }
+        }
+    }
+
     ShaderEffect {
         id: fx
         anchors.fill: parent
@@ -76,12 +158,12 @@ Item {
         // ---- uniforms ----
         readonly property size size: Qt.size(width, height)
         readonly property point origin: root.origin
-        readonly property var srcA: root.cur
-        readonly property var srcB: root.next
-        readonly property size cropA: root.crop(root.cur)
-        readonly property size cropB: root.crop(root.next)
-        readonly property real hasA: root.cur.status === Image.Ready ? 1 : 0
-        readonly property real hasB: root.next.status === Image.Ready ? 1 : 0
+        readonly property var srcA: root.liveVideo ? vidLoader.item.tex : root.cur
+        readonly property var srcB: root.liveVideo ? vidLoader.item.tex : root.next
+        readonly property size cropA: root.liveVideo ? Qt.size(1, 1) : root.crop(root.cur)
+        readonly property size cropB: root.liveVideo ? Qt.size(1, 1) : root.crop(root.next)
+        readonly property real hasA: root.liveVideo ? 1 : (root.cur.status === Image.Ready ? 1 : 0)
+        readonly property real hasB: root.liveVideo ? 1 : (root.next.status === Image.Ready ? 1 : 0)
         readonly property color lo: Theme.light ? Theme.fg : Theme.bg
         readonly property color hi: Theme.light ? Theme.bg : Theme.fg
         readonly property color bg: Theme.bg

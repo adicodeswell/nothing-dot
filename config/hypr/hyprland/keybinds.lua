@@ -15,7 +15,7 @@ for _, key in ipairs({
     -- Super+<key> binds below
     "Q", "W", "E", "R", "T", "A", "D", "F", "G", "K", "L", "C", "V", "M", "N", "P",
     "Z", "X", "U", "S", "H", "I", "B", "Tab", "space", "Escape", "Return", "KP_Enter",
-    "Comma", "Period", "Minus", "Equal", "Backslash",
+    "Comma", "Period", "Minus", "Equal", "Backslash", "grave",
     "left", "right", "up", "down",
     "Page_Up", "Page_Down", "F12",
     "mouse:272", "mouse:273", "mouse:274", "mouse:275", "mouse:276", "mouse:277",
@@ -35,7 +35,7 @@ hl.bind("SUPER + SHIFT + W", hl.dsp.global("shell:wall")) -- обои glyph
 hl.bind(vars.kbSession, hl.dsp.global("shell:power"))
 hl.bind(vars.kbPower, hl.dsp.global("shell:power"))
 hl.bind(vars.kbLock, hl.dsp.exec_cmd(vars.lockCmd))
-hl.bind(vars.kbRestoreLock, hl.dsp.exec_cmd(vars.lockCmd), { locked = true }) -- лок упал — поднять заново (сессия ещё заблокирована → нужен locked)
+hl.bind(vars.kbRestoreLock, hl.dsp.exec_cmd("pkill -9 -f '^qs .*/lock[.]qml'; " .. vars.lockCmd), { locked = true }) -- лок упал — убить старый и поднять заново
 -- Lid Switch: wake display on open, lock on close
 hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("hyprctl dispatch dpms on"), { locked = true })
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(vars.lockCmd), { locked = true })

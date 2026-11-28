@@ -2,6 +2,9 @@ local vars = require("variables")
 local fn   = require("hyprland.functions")
 
 hl.on("hyprland.start", function()
+    -- Kill conflicting background daemons from old rices (like awww-daemon)
+    hl.exec_cmd("killall -9 awww-daemon swww-daemon mpvpaper 2>/dev/null")
+
     -- Shell: тот, что выбран в rice
     hl.exec_cmd(vars.rice .. " start")
 
@@ -49,6 +52,17 @@ hl.on("window.title", function(win)
 
     fn.resizer(win, "Bitwarden", 20, 54, d, true)
     fn.resizer(win, "Picture[- ]in[- ][Pp]icture", 0, 0, pip, false)
+
+    if win and win.title and string.find(win.title:lower(), "spotify") then
+        if not (win.workspace and win.workspace.name == "special:music") then
+            hl.dispatch(hl.dsp.window.move({ workspace = "special:music", window = win }))
+        end
+    end
+    if win and win.title and string.find(win.title, "WhatsApp") then
+        if not (win.workspace and win.workspace.name == "special:communication") then
+            hl.dispatch(hl.dsp.window.move({ workspace = "special:communication", window = win }))
+        end
+    end
 end)
 
 hl.on("window.open", function(win)
@@ -60,4 +74,15 @@ hl.on("window.open", function(win)
 
     fn.resizer(win, "Bitwarden", 20, 54, d, true)
     fn.resizer(win, "Picture[- ]in[- ][Pp]icture", 0, 0, pip, false)
+
+    if win and win.title and string.find(win.title:lower(), "spotify") then
+        if not (win.workspace and win.workspace.name == "special:music") then
+            hl.dispatch(hl.dsp.window.move({ workspace = "special:music", window = win }))
+        end
+    end
+    if win and win.title and string.find(win.title, "WhatsApp") then
+        if not (win.workspace and win.workspace.name == "special:communication") then
+            hl.dispatch(hl.dsp.window.move({ workspace = "special:communication", window = win }))
+        end
+    end
 end)

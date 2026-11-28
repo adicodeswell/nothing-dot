@@ -1,0 +1,72 @@
+{
+    "bar": [
+        "layout",
+        "wifi",
+        "sound",
+        "battery",
+        "bluetooth",
+        "power"
+    ],
+    "barAt": "top",
+    "barLocked": false,
+    "barTitle": false,
+    "blink": true,
+    "briSteps": 20,
+    "clock24": true,
+    "corners": 100,
+    "deck": [
+        "clock",
+        "weather",
+        "perf",
+        "net",
+        "media"
+    ],
+    "deckHover": true,
+    "dnd": false,
+    "edges": true,
+    "gif": "",
+    "gifDir": "",
+    "grid": true,
+    "light": false,
+    "name": "",
+    "orb": true,
+    "paint": "wall",
+    "paintAt": 0,
+    "quickHover": true,
+    "recArea": 0,
+    "recAudio": 0,
+    "recCursor": true,
+    "recFps": 60,
+    "recQuality": 2,
+    "rounding": 0,
+    "scheme": "gruvbox",
+    "screens": {
+        "0x0D39": {
+            "bar": true,
+            "home": true
+        }
+    },
+    "tones": [
+    ],
+    "uiScale": 0.85,
+    "unread": 0,
+    "variant": "rainbow",
+    "vpnKill": false,
+    "vpnPortal": false,
+    "wall": "/home/adicodes/Pictures/Wallpapers/dark-magic-skull-wallpaperwaifu-com.mp4",
+    "wallBright": 40,
+    "wallDir": "",
+    "wallLook": 3,
+    "wallPitch": 9,
+    "widgets": [
+        "buds",
+        "cpu",
+        "ram",
+        "system",
+        "player",
+        "cat",
+        "gpu",
+        "weather",
+        "disk"
+    ]
+}

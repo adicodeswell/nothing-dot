@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# recorder-toggle: Toggle screen recording with gpu-screen-recorder
+
+# 1. If recorder is already running, stop it cleanly
+if pidof gpu-screen-recorder >/dev/null 2>&1; then
+    killall -INT gpu-screen-recorder
+    VIDEOS_DIR="$(xdg-user-dir VIDEOS 2>/dev/null)"
+    [ -z "$VIDEOS_DIR" ] && VIDEOS_DIR="$HOME/Videos"
+    notify-send -a "Screen Recorder" -i media-record "Recording stopped" "Saved to $VIDEOS_DIR"
+    exit 0
+fi
+
+# If called with --stop and not running, notify and exit
+if [ "$1" = "--stop" ]; then
+    notify-send -a "Screen Recorder" "No recording in progress"
+    exit 0
+fi
+
+# 2. Parse arguments for starting recording
+MODE="screen"
+MONITOR_NAME=""
+AUDIO_ARG=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --region)
+            MODE="region"
+            shift
+            ;;
+        --monitor)
+            MODE="monitor"
+            MONITOR_NAME="$2"
+            shift 2
+            ;;
+        --sound)
+            AUDIO_ARG="-a default_output"
+            shift
+            ;;
+        --audio)
+            if [ -n "$2" ]; then
+                AUDIO_ARG="-a $2"
+                shift 2
+            else
+                shift
+            fi
+            ;;
+        *)
+            shift
+            ;;
+    esac
+done
+
+VIDEOS_DIR="$(xdg-user-dir VIDEOS 2>/dev/null)"
+[ -z "$VIDEOS_DIR" ] && VIDEOS_DIR="$HOME/Videos"
+mkdir -p "$VIDEOS_DIR"
+OUTFILE="$VIDEOS_DIR/recording_$(date +%Y-%m-%d_%H.%M.%S).mp4"
+
+TARGET_ARGS=""
+if [ "$MODE" = "region" ]; then
+    GEOM=$(slurp -f "%wx%h+%x+%y")
+    # Cancelled by user (Esc / right-click)
+    if [ -z "$GEOM" ]; then
+        exit 0
+    fi
+    TARGET_ARGS="-w region -region $GEOM"
+elif [ "$MODE" = "monitor" ] && [ -n "$MONITOR_NAME" ]; then
+    TARGET_ARGS="-w $MONITOR_NAME"
+else
+    TARGET_ARGS="-w screen"
+fi
+
+notify-send -a "Screen Recorder" -i media-record "Recording started" "Press Ctrl+Alt+R to stop"
+
+exec gpu-screen-recorder \
+    $TARGET_ARGS \
+    $AUDIO_ARG \
+    -fallback-cpu-encoding yes \
+    -f 60 \
+    -q high \
+    -cursor yes \
+    -o "$OUTFILE"

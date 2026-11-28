@@ -58,10 +58,10 @@ PanelWindow {
 
         Row {
             x: 182
-            y: 150
-            Num { text: Theme.hh(clock.date); font.pixelSize: 300 }
-            Num { text: ":"; font.pixelSize: 300; opacity: Theme.state.blink && root.dim ? 0.2 : 1 }
-            Num { text: Qt.formatTime(clock.date, "mm"); font.pixelSize: 300 }
+            y: 250
+            Num { text: Theme.hh(clock.date); font.pixelSize: 160 }
+            Num { text: ":"; font.pixelSize: 140; opacity: Theme.state.blink && root.dim ? 0.2 : 1 }
+            Num { text: Qt.formatTime(clock.date, "mm"); font.pixelSize: 160 }
         }
         Lb {
             x: 190
@@ -91,7 +91,16 @@ PanelWindow {
         // Какие виджеты и в каком порядке — Theme.state.widgets (настройки; у экрана могут быть свои), ширины — Theme.kinds.
         // Кладём слева направо: не влез в ряд — со следующего, в три ряда не влез — не показывается.
         // Квадрат со скруглением 40 или круг — других форм нет
-        Repeater {
+
+        Item {
+            id: bentoBox
+            x:stage.width - 780
+            y: 150
+            width: 700
+            height: 940
+            scale: 0.8
+            transformOrigin: Item.TopRight
+ Repeater {
             id: bento
             model: {
                 const out = [];
@@ -100,20 +109,22 @@ PanelWindow {
                     const w = Theme.kinds[id];
                     if (!w) continue;
                     if (c + w > 3) { r++; c = 0; }
-                    if (r > 2) break;
-                    out.push({ id, x: c * 240, y: 150 + r * 240 });
+                    if (r > 3) break;
+                    out.push({ id, x: c * 240, y:  r * 240 });
                     c += w;
                 }
                 return out;
             }
             Loader {
                 required property var modelData
-                x: stage.width - 780 + modelData.x
+                x: modelData.x
                 y: modelData.y
                 sourceComponent: ({ weather: weatherW, calendar: calendarW, cpu: cpuW, ram: ramW, gpu: gpuW, disk: diskW,
                                     battery: batteryW, buds: budsW, player: playerW, system: systemW, cat: catW, cava: cavaW })[modelData.id] ?? null
             }
         }
+        }
+       
 
         // погода
         Component {

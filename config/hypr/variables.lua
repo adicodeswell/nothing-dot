@@ -22,7 +22,7 @@ return {
 
     -- Apps
     terminal                   = "kitty", -- не -1: общий процесс, сломав GL после сна (AMD и Intel), белил все новые окна до перезагрузки (#12); цена — ~230 мс вместо ~20
-    browser                    = "zen-browser",
+    browser                    = "firefox",
     fileExplorer               = "thunar",
     audioSettings              = "pavucontrol",
     -- программы спец-воркспейсов (запускаются, если там пусто) и редактор. Бинды читают их при нажатии,
@@ -30,8 +30,10 @@ return {
     -- воркспейс. telegram и spotify ставит install.sh --with
     apps                       = {
         sysmon        = "kitty --class btop -T btop btop",
-        music         = "spotify-launcher",
-        communication = "Telegram",
+        music         = "sh -c 'rm -f ~/.cache/spotify/Singleton* ~/.cache/spotify/pending/*.lock 2>/dev/null; spotify-launcher'",
+        communication = "firefox --new-window https://web.whatsapp.com",
+        todo          = "planify",
+        editor        = "code"
     },
 
     -- Touchpad
@@ -74,10 +76,10 @@ return {
 
     -- Misc
     volumeStep                 = 5,
-    volumeMax                  = 100,
+    volumeMax                  = 150,
     cursorTheme                = "Bibata-Modern-Classic",
     cursorSize                 = 23,
-    sleepGestureCmd            = "systemctl suspend-then-hibernate || systemctl suspend", -- нет гибернации — обычный сон
+    sleepGestureCmd            = "loginctl lock-session && sleep 0.5 && systemctl suspend", -- lock first, ensure surface secured, then suspend
 
     ------------------
     ---- KEYBINDS ----
@@ -103,22 +105,22 @@ return {
     kbWindowPip                = "SUPER + ALT + backslash",
     kbPinWindow                = "SUPER + SHIFT + P", -- Super+P — vpn-договор
     kbWindowFullscreen         = "SUPER + F",
-    kbWindowBorderedFullscreen = "SUPER + ALT + F",
+    kbWindowBorderedFullscreen = "SUPER + D",
     kbToggleWindowFloating     = "SUPER + ALT + space",
     kbCloseWindow              = "SUPER + Q",
 
     -- Special workspaces toggles
     kbSpecialWs                = "SUPER + S",
     kbSystemMonitorWs          = "CTRL + SHIFT + Escape",
-    kbMusicWs                  = "SUPER + M",
-    kbCommunicationWs          = "SUPER + D",
+    kbMusicWs                  = "SUPER + grave",
+    kbCommunicationWs          = "SUPER + M",
     kbTodoWs                   = "SUPER + R",
 
     -- Apps
     kbTerminal                 = "SUPER + Return",
-    kbBrowser                  = "SUPER + SHIFT + B",
+    kbBrowser                  = "SUPER + W",
     kbEditor                   = "SUPER + SHIFT + K",
-    kbFileExplorer             = "SUPER + SHIFT + T",
+    kbFileExplorer             = "SUPER + E",
 
     -- Misc
     kbOverview                 = "SUPER + Tab",

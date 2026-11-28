@@ -12,11 +12,7 @@ local function wsaction(action, range, i)
             if action == "move" then
                 return hl.dispatch(hl.dsp.window.move({ workspace = z }))
             else
-                if z == id then
-                    return hl.dispatch(hl.dsp.focus({ workspace = "previous" }))
-                else
-                    return hl.dispatch(hl.dsp.focus({ workspace = z }))
-                end
+                return hl.dispatch(hl.dsp.focus({ workspace = z }))
             end
         end
     end
@@ -136,22 +132,27 @@ local function toggle_special(name)
     return function()
         local cmd = vars.apps[name]
         for _, ws in ipairs(hl.get_workspaces()) do
-            if ws.name == "special:" .. name and ws.windows > 0 then cmd = nil end
+            if ws.name == "special:" .. name and ws.windows > 0 then
+                cmd = nil
+                break
+            end
         end
-        -- сначала показать, потом запускать: hypr открывает окно там, где был фокус в момент запуска,
-        -- и при обратном порядке прятал воркспейс, едва окно появится
         hl.dispatch(hl.dsp.workspace.toggle_special(name))
-        if cmd then hl.exec_cmd(cmd) end
+        if cmd then
+            hl.exec_cmd(cmd)
+        end
     end
 end
 
--- запись экрана gpu-screen-recorder: тот же бинд ещё раз — стоп
+-- запись экрана gpu-screen-recorder: повторный вызов любого бинда записи — остановка
 local function record(region, sound)
     return function()
         local mon = hl.get_active_monitor()
-        local w   = region and '-w region -region "$(slurp -f %wx%h+%x+%y)"' or "-w " .. (mon and mon.name or "region")
-        hl.exec_cmd("pkill -INT -f '^gpu-screen-recorder' || gpu-screen-recorder " .. w ..
-            (sound and " -a default_output" or "") .. ' -o "$(xdg-user-dir VIDEOS)/rec-$(date +%F_%H-%M-%S).mp4"')
+        local mon_name = mon and mon.name or "eDP-1"
+        local args = region and "--region" or ("--monitor " .. mon_name)
+        if sound then args = args .. " --sound" end
+        local script = (os.getenv("HOME") or "") .. "/.config/hypr/scripts/recorder-toggle"
+        hl.exec_cmd(script .. " " .. args)
     end
 end
 

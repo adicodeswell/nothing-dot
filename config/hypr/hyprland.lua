@@ -1,8 +1,8 @@
 -- Monitor: масштаб 1:1 по умолчанию (в настройках Super+I -> DISPLAY можно переключить)
 hl.monitor({ output = "", mode = "highres", position = "auto", scale = 1 })
 
--- XWayland масштабирует hypr: на HiDPI мыльно, зато размер верный при любом масштабе. Чётко на целом масштабе — в user.lua:
---   hl.config({ xwayland = { force_zero_scaling = true } }); hl.env("GDK_SCALE", "2")
+-- Kill conflicting background daemons from old rices and any stale Spotify crashpad/singleton locks
+hl.exec_cmd("killall -9 awww-daemon swww-daemon mpvpaper 2>/dev/null; rm -f ~/.cache/spotify/Singleton* ~/.cache/spotify/pending/*.lock 2>/dev/null")
 
 -- Configs
 require("hyprland.env")
