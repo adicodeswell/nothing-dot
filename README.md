@@ -1,0 +1,70 @@
+# nothing-dot — Arch Linux Hyprland + Quickshell Dotfiles
+
+A complete, customized Arch Linux desktop configuration built on Hyprland (Lua) + Quickshell (`glyph` shell + `overview` workspace switcher) + Kitty + Fish + Starship + SDDM, packaged with a conflict-aware installer and pre-bundled static & live `.mp4` wallpapers.
+
+![Desktop Showcase](screenshots/desktop.png)
+
+> See **[FEATURES.md](FEATURES.md)** for screenshots of every overlay (Wallpaper Changer, Overview, Launcher, Deck, Quick Settings, Clipboard, Charms, Power Menu) and **[KEYBINDS.md](KEYBINDS.md)** for the full keybindings table.
+
+---
+
+## Quick Install (Arch Linux)
+
+```bash
+git clone https://github.com/akshaytiwary-dev/nothing-dot.git ~/dotfiles
+cd ~/dotfiles
+
+# 1. Recommended: Dry-run check for missing packages and potential system conflicts
+./install.sh --check
+
+# 2. Full install (packages, services, symlinks, wallpapers, SDDM theme)
+./install.sh
+```
+
+Other installer modes:
+- `./install.sh --with telegram,spotify,clash` — install with optional extras non-interactively
+- `./install.sh --links` — create symlinks & install wallpapers only (backs up existing configs to `~/.dots-backup-<timestamp>/`)
+- `./install.sh --sddm` — install/update only the SDDM `glyph` login theme
+
+---
+
+## Highlights & Customizations
+
+- **Auto-Hide / Lockable Top Bar (`Bar.qml`)**: Hover-reveal with `barLocked` toggle, `WlrLayer.Overlay`, smooth animations, and dynamic input masking.
+- **Workspace Overview (`Super + Tab`)**: Self-contained `quickshell/overview` daemon + `overview-toggle.sh` IPC toggle.
+- **Occupied Workspace Cycling (`Super + Mouse Scroll` / `Super + Page_Up/Page_Down`)**: Uses native Hyprland `e-1` / `e+1` dispatchers.
+- **Live Video & Static Wallpapers (`Super + Shift + W`)**: Supports `.mp4`, `.webm`, `.mkv`, `.mov`, and images via `crop-video.py`, `ffmpegthumbnailer`, and `QT_MEDIA_BACKEND=ffmpeg`. Includes 14 wallpapers in `wallpapers/` copied to `~/Pictures/Wallpapers/` (`cp -n`).
+- **Terminal & Shell**: `kitty` (`shell fish`), `starship`, `fastfetch`, `btop`, `cava`, `qtengine`, GTK 3/4 dark CSS, `JetBrainsMono Nerd Font`, and `sddm` `glyph` theme.
+
+---
+
+## Feature Previews
+
+| Wallpaper Changer | Workspace Overview |
+| :---: | :---: |
+| ![Wallpapers](screenshots/wallpapers.png) | ![Overview](screenshots/overview.png) |
+
+| Bottom Deck | Quick Settings |
+| :---: | :---: |
+| ![Deck](screenshots/deck.png) | ![Quick](screenshots/quick.png) |
+
+---
+
+## Dependencies & Conflict Prevention
+
+`install.sh` runs a preflight check (`--check`) before installing to prevent package/service overlaps that could break an existing Arch setup:
+
+1. **Power Management (`power-profiles-daemon` vs `tlp` / `tuned` / `auto-cpufreq`)**:
+   - Skips `power-profiles-daemon` if `tlp`, `tuned`, `tuned-ppd`, or `auto-cpufreq` is already installed or enabled.
+2. **Audio (`pipewire-pulse` vs `pulseaudio`)**:
+   - Removes conflicting `pulseaudio-*` modules before installing `pipewire-pulse` + `wireplumber`. Answer `y` if `pacman` prompts to replace `pulseaudio`.
+3. **Display Manager (`sddm` vs `gdm` / `lightdm` / `ly` / `greetd`)**:
+   - If another display manager is already enabled, `install.sh` will **not** overwrite `/etc/systemd/system/display-manager.service`.
+4. **Notification Daemons (`dunst` / `mako` / `swaync`)**:
+   - Quickshell `glyph` provides its own notification daemon. `install.sh` warns if `dunst`, `mako`, or `swaync` is installed so they don't overlap.
+5. **XDG Desktop Portals**:
+   - Uses `xdg-desktop-portal-hyprland` + `xdg-desktop-portal-gtk` and warns if `xdg-desktop-portal-wlr` or `xdg-desktop-portal-gnome` is present.
+6. **Qt6 Multimedia & Video Wallpapers**:
+   - Includes `qt6-multimedia`, `qt6-multimedia-ffmpeg`, `ffmpeg`, `ffmpegthumbnailer`, and `python-pillow`.
+7. **Safe Config Backups**:
+   - Existing files/directories in `~/.config` are moved to `~/.dots-backup-<date>/` before symlinking.
