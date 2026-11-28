@@ -2,9 +2,9 @@
 
 A complete, customized Arch Linux desktop configuration built on Hyprland (Lua) + Quickshell (`glyph` shell + `overview` workspace switcher) + Kitty + Fish + Starship + SDDM, packaged with a conflict-aware installer and pre-bundled static & live `.mp4` wallpapers.
 
-![Desktop Showcase](screenshots/desktop.png)
+![Desktop Live Wallpaper](screenshots/desktop.gif)
 
-> See **[FEATURES.md](FEATURES.md)** for screenshots of every overlay (Wallpaper Changer, Overview, Launcher, Deck, Quick Settings, Clipboard, Charms, Power Menu) and **[KEYBINDS.md](KEYBINDS.md)** for the full keybindings table.
+> See **[FEATURES.md](FEATURES.md)** for full-size screenshots of every overlay and **[KEYBINDS.md](KEYBINDS.md)** for the complete keybindings table.
 
 ---
 
@@ -31,6 +31,7 @@ Other installer modes:
 ## Highlights & Customizations
 
 - **Auto-Hide / Lockable Top Bar (`Bar.qml`)**: Hover-reveal with `barLocked` toggle, `WlrLayer.Overlay`, smooth animations, and dynamic input masking.
+- **Super Key App Launcher (`Super` tap)**: Summons the app launcher & search overlay cleanly from anywhere.
 - **Workspace Overview (`Super + Tab`)**: Self-contained `quickshell/overview` daemon + `overview-toggle.sh` IPC toggle.
 - **Occupied Workspace Cycling (`Super + Mouse Scroll` / `Super + Page_Up/Page_Down`)**: Uses native Hyprland `e-1` / `e+1` dispatchers.
 - **Live Video & Static Wallpapers (`Super + Shift + W`)**: Supports `.mp4`, `.webm`, `.mkv`, `.mov`, and images via `crop-video.py`, `ffmpegthumbnailer`, and `QT_MEDIA_BACKEND=ffmpeg`. Includes 14 wallpapers in `wallpapers/` copied to `~/Pictures/Wallpapers/` (`cp -n`).
@@ -40,13 +41,21 @@ Other installer modes:
 
 ## Feature Previews
 
-| Wallpaper Changer | Workspace Overview |
+| App Launcher (`Super` tap) | Wallpaper Changer (`Super + Shift + W`) |
 | :---: | :---: |
-| ![Wallpapers](screenshots/wallpapers.png) | ![Overview](screenshots/overview.png) |
+| ![App Launcher](screenshots/launcher.png) | ![Wallpapers](screenshots/wallpapers.png) |
 
-| Bottom Deck | Quick Settings |
+| Workspace Overview (`Super + Tab`) | Bottom Deck (`Super + Space`) |
 | :---: | :---: |
-| ![Deck](screenshots/deck.png) | ![Quick](screenshots/quick.png) |
+| ![Overview](screenshots/overview.png) | ![Deck](screenshots/deck.png) |
+
+| Quick Settings (`Super + N`) | Shell Settings (`Super + I`) |
+| :---: | :---: |
+| ![Quick Settings](screenshots/quick.png) | ![Settings](screenshots/settings.png) |
+
+| Clipboard History (`Super + V`) | Charms (`Super + .`) |
+| :---: | :---: |
+| ![Clipboard](screenshots/clipboard.png) | ![Charms](screenshots/charms.png) |
 
 ---
 
