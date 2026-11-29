@@ -270,7 +270,7 @@ Singleton {
     // в первые ~0.5 с жизни лока, роняет qs (#5)
     function idle() {
         idleDone = true;
-        const s = store, dpms = a => `hyprctl dispatch dpms ${a}`;
+        const s = store, dpms = a => `hyprctl dispatch 'hl.dsp.dpms("${a}")'`;
         const at = (min, on, back) => min ? `\nlistener {\n    timeout = ${min * 60}\n    on-timeout = ${on}${back ? `\n    on-resume = ${back}` : ""}\n}\n` : "";
         const conf = "# demonshot: written by Rules.idle() from rules.json, do not edit by hand\n"
             + "general {\n    lock_cmd = ~/.config/quickshell/rice/rice lock\n    inhibit_sleep = 3\n"

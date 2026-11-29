@@ -37,7 +37,7 @@ hl.bind(vars.kbPower, hl.dsp.global("shell:power"))
 hl.bind(vars.kbLock, hl.dsp.exec_cmd(vars.lockCmd))
 hl.bind(vars.kbRestoreLock, hl.dsp.exec_cmd("pkill -9 -f '^qs .*/lock[.]qml'; " .. vars.lockCmd), { locked = true }) -- лок упал — убить старый и поднять заново
 -- Lid Switch: wake display on open, lock on close
-hl.bind("switch:off:Lid Switch", hl.dsp.exec_cmd("hyprctl dispatch dpms on"), { locked = true })
+hl.bind("switch:off:Lid Switch", hl.dsp.dpms("on"), { locked = true })
 hl.bind("switch:on:Lid Switch", hl.dsp.exec_cmd(vars.lockCmd), { locked = true })
 
 -- Brightness: ставит шелл (services/Backlight) — OSD двигается сразу, brightnessctl догоняет

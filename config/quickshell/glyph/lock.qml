@@ -5,7 +5,6 @@ import Quickshell.Io
 import Quickshell.Services.Pam
 import Quickshell.Wayland
 import "lock"
-import "settings"
 
 // блокировка — отдельный процесс, как в demonshot: qs -p …/glyph/lock.qml (его зовёт `rice lock`). Разблокировались — выходим.
 // Упал шелл — лок живёт; упал лок — Hyprland держит экран закрытым, SUPER+ALT+L поднимает его заново
@@ -14,48 +13,49 @@ ShellRoot {
     // hot-reload пересоздаёт WlSessionLock: старый умирает, процесс висит без экрана
     settings.watchFiles: false
 
+    property bool dpmsOff: false
+    property bool wasSecured: false
+
     function resetIdle() {
         if (gate.leaving) return;
-        if (lockSleepTimer.running) {
-            Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "on"]);
+        if (shell.dpmsOff) {
+            shell.dpmsOff = false;
+            Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms("on")']);
         }
-        lockSleepTimer.stop();
-        lockDpmsTimer.restart();
+        if (lock.secure) lockDpmsTimer.restart();
     }
 
+    // Only turn display off after 20s inactivity while lock screen is actually active;
+    // system suspend is handled cleanly by hypridle (rules.json) so idle inhibitors are respected.
     Timer {
         id: lockDpmsTimer
-        interval: 20000 // 20s of inactivity on lock screen -> turn screen off
-        running: true
+        interval: 20000
+        running: lock.secure && !gate.leaving
         repeat: false
         onTriggered: {
-            if (gate.leaving) return;
-            Quickshell.execDetached(["hyprctl", "dispatch", "dpms", "off"]);
-            lockSleepTimer.start();
+            if (gate.leaving || !lock.secure) return;
+            shell.dpmsOff = true;
+            Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms("off")']);
         }
     }
 
+    // Exit cleanly if session lock could not be acquired (prevents headless zombie lock timers)
     Timer {
-        id: lockSleepTimer
-        interval: 40000 // 40s after screen turned off (60s total) -> suspend PC
-        running: false
+        id: secureGuard
+        interval: 3000
+        running: !lock.secure && !shell.wasSecured && !gate.leaving
         repeat: false
-        onTriggered: {
-            if (gate.leaving) return;
-            var sleepCmd = (typeof Rules !== "undefined" && Rules.hibernateOn) ? "suspend-then-hibernate" : "suspend";
-            Quickshell.execDetached(["systemctl", sleepCmd]);
-        }
+        onTriggered: if (!lock.secure) Qt.quit()
     }
 
     property real lastTick: Date.now()
     Timer {
         interval: 1000
         repeat: true
-        running: true
+        running: lock.secure && !gate.leaving
         onTriggered: {
             var now = Date.now();
             if (now - shell.lastTick > 4000) {
-                // System was suspended/sleeping and just resumed
                 shell.resetIdle();
             }
             shell.lastTick = now;
@@ -90,7 +90,10 @@ ShellRoot {
             if (res === PamResult.Success) {
                 gate.leaving = true;
                 lockDpmsTimer.stop();
-                lockSleepTimer.stop();
+                if (shell.dpmsOff) {
+                    shell.dpmsOff = false;
+                    Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms("on")']);
+                }
                 unlockT.start();
             } else {
                 gate.fail = true;
@@ -98,7 +101,15 @@ ShellRoot {
             }
         }
     }
-    Timer { id: unlockT; interval: 470; onTriggered: lock.locked = false }
+    Timer {
+        id: unlockT
+        interval: 470
+        onTriggered: {
+            lock.locked = false;
+            forceQuitT.start();
+        }
+    }
+    Timer { id: forceQuitT; interval: 300; onTriggered: Qt.quit() }
 
     property string layout: "en"
     function short(name) { return name.slice(0, 2).toLowerCase(); }
@@ -115,8 +126,10 @@ ShellRoot {
     WlSessionLock {
         id: lock
         locked: true
-        // ponytail: lockedChanged после locked = false не приходит (quickshell 0.3.2), а secure падает — выходим по нему
-        onSecureChanged: if (!secure) Qt.quit()
+        onSecureChanged: {
+            if (secure) shell.wasSecured = true;
+            else if (shell.wasSecured) Qt.quit();
+        }
 
         LockSurface { auth: gate; layout: shell.layout }
     }
