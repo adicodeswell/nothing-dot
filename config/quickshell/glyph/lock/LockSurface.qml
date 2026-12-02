@@ -58,6 +58,39 @@ WlSessionLockSurface {
             }
         }
 
+        function handleKey(e) {
+            root.auth.resetIdle();
+            if (root.auth.leaving || root.auth.busy) {
+                e.accepted = true;
+                return;
+            }
+            // Ignore key auto-repeat (except Backspace) so a missed key-release across wake/modeset cannot flood the buffer
+            if (e.isAutoRepeat && e.key !== Qt.Key_Backspace) {
+                e.accepted = true;
+                return;
+            }
+            if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
+                root.auth.submit();
+            } else if (e.key === Qt.Key_Escape) {
+                root.auth.buffer = "";
+            } else if (e.key === Qt.Key_Backspace) {
+                root.auth.buffer = root.auth.buffer.slice(0, -1);
+            } else if (!(e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+                       && e.key !== Qt.Key_Delete
+                       && e.text && e.text.length === 1) {
+                const code = e.text.charCodeAt(0);
+                if (code >= 32 && code !== 127) {
+                    root.auth.buffer += e.text;
+                    root.auth.fail = false;
+                } else {
+                    return;
+                }
+            } else {
+                return;
+            }
+            e.accepted = true;
+        }
+
         // Native hidden text input to guarantee Wayland keyboard seat & IME routing
         TextInput {
             id: secretInput
@@ -66,47 +99,12 @@ WlSessionLockSurface {
             width: 1
             height: 1
             focus: true
-            inputMethodHints: Qt.ImhHiddenText | Qt.ImhNoPredictiveText | Qt.ImhSensitiveData
+            inputMethodHints: Qt.ImhHiddenText | Qt.ImhNoPredictiveText | Qt.ImhSensitiveData | Qt.ImhNoAutoUppercase
             text: root.auth.buffer
 
             onAccepted: root.auth.submit()
 
-            Keys.onEscapePressed: {
-                root.auth.resetIdle();
-                root.auth.buffer = "";
-                secretInput.text = "";
-            }
-
-            Keys.onPressed: e => {
-                root.auth.resetIdle();
-                if (root.auth.leaving) return;
-                if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                    root.auth.submit();
-                    e.accepted = true;
-                } else if (e.key === Qt.Key_Escape) {
-                    root.auth.buffer = "";
-                    secretInput.text = "";
-                    e.accepted = true;
-                } else if (e.key === Qt.Key_Backspace) {
-                    root.auth.buffer = root.auth.buffer.slice(0, -1);
-                    secretInput.text = root.auth.buffer;
-                    e.accepted = true;
-                } else if (e.text && e.text.charCodeAt(0) >= 32) {
-                    root.auth.buffer += e.text;
-                    secretInput.text = root.auth.buffer;
-                    root.auth.fail = false;
-                    e.accepted = true;
-                }
-            }
-        }
-
-        Connections {
-            target: root.auth
-            function onBufferChanged() {
-                if (secretInput.text !== root.auth.buffer) {
-                    secretInput.text = root.auth.buffer;
-                }
-            }
+            Keys.onPressed: e => stage.handleKey(e)
         }
 
         // Global top-Z click/move handler: interaction restores focus and resets lock idle
@@ -127,16 +125,7 @@ WlSessionLockSurface {
         }
 
         Keys.forwardTo: [secretInput]
-        Keys.onPressed: e => {
-            root.auth.resetIdle();
-            if (root.auth.leaving) return;
-            if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) root.auth.submit();
-            else if (e.key === Qt.Key_Escape) { root.auth.buffer = ""; secretInput.text = ""; }
-            else if (e.key === Qt.Key_Backspace) { root.auth.buffer = root.auth.buffer.slice(0, -1); secretInput.text = root.auth.buffer; }
-            else if (e.text && e.text.charCodeAt(0) >= 32) { root.auth.buffer += e.text; secretInput.text = root.auth.buffer; root.auth.fail = false; }
-            else return;
-            e.accepted = true;
-        }
+        Keys.onPressed: e => stage.handleKey(e)
 
         Item {
             opacity: root.ph(0, 0.6)

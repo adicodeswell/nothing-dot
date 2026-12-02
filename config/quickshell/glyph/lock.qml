@@ -16,12 +16,15 @@ ShellRoot {
     property bool dpmsOff: false
     property bool wasSecured: false
 
+    function setDpms(on) {
+        if (shell.dpmsOff === !on) return;
+        shell.dpmsOff = !on;
+        Quickshell.execDetached(["hyprctl", "dispatch", "dpms", on ? "on" : "off"]);
+    }
+
     function resetIdle() {
         if (gate.leaving) return;
-        if (shell.dpmsOff) {
-            shell.dpmsOff = false;
-            Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms("on")']);
-        }
+        shell.setDpms(true);
         if (lock.secure) lockDpmsTimer.restart();
     }
 
@@ -34,8 +37,7 @@ ShellRoot {
         repeat: false
         onTriggered: {
             if (gate.leaving || !lock.secure) return;
-            shell.dpmsOff = true;
-            Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms("off")']);
+            shell.setDpms(false);
         }
     }
 
@@ -56,6 +58,9 @@ ShellRoot {
         onTriggered: {
             var now = Date.now();
             if (now - shell.lastTick > 4000) {
+                // Clear any partial pre-sleep buffer and wake idle timers after suspend
+                gate.buffer = "";
+                gate.fail = false;
                 shell.resetIdle();
             }
             shell.lastTick = now;
@@ -90,10 +95,7 @@ ShellRoot {
             if (res === PamResult.Success) {
                 gate.leaving = true;
                 lockDpmsTimer.stop();
-                if (shell.dpmsOff) {
-                    shell.dpmsOff = false;
-                    Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.dpms("on")']);
-                }
+                shell.setDpms(true);
                 unlockT.start();
             } else {
                 gate.fail = true;

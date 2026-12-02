@@ -150,20 +150,34 @@ Singleton {
         return `hl.monitor({ output = ${JSON.stringify(output)}, mode = "${m.w}x${m.h}@${own ? hz : w.refresh}", position = "${at}", `
              + `scale = ${w.scale || '"auto"'}, transform = ${m.transform} })`;
     }
+    property bool monForce: false  // true when caller explicitly changed monitor settings
     // главный и внешние из outs — одним eval, главный первым: остальные встают от него. fresh — сперва перечитать (подключили
     // экран): пачка screensChanged схлопывается в одно чтение через 500 мс, и ответ уже с новым экраном. Зовёт только shell.qml
-    function monitor(fresh) {
+    function needsRule(m) {
+        const own = m.name === mon.name, w = want(m), targetHz = own ? hz : w.refresh, pos = out(m)?.pos;
+        const hasExtPos = mons.some(x => x.name !== mon.name && out(x)?.pos);
+        const posOk = own ? (!hasExtPos || (m.x === 0 && m.y === 0)) : (!pos || (m.x === mon.x + pos[0] && m.y === mon.y + pos[1]));
+        const scaleOk = !w.scale || Math.abs(m.scale - w.scale) < 0.01;
+        return m.hz !== targetHz || !posOk || !scaleOk;
+    }
+    function monitor(fresh, force) {
         driving = true;
+        if (force) monForce = true;
         if (fresh || !mons.length) {
             monWanted = true;
             if (fresh) monReread.restart();
             return;
         }
         monWanted = false;
+        const applyAll = monForce;
+        monForce = false;
         if (!store.main && first) store.main = first;
         const ms = mons.filter(m => m.name === mon.name || out(m)).sort((a, b) => (b.name === mon.name) - (a.name === mon.name));
-        if (ms.length) hypr(ms.map(rule).join("\n"));
-        monReread.restart();
+        // Avoid re-applying identical monitor rules on wake/screensChanged, which triggers an unnecessary DRM modeset flicker
+        if (ms.length && (applyAll || ms.some(needsRule))) {
+            hypr(ms.map(rule).join("\n"));
+            monReread.restart();
+        }
     }
     // prefs → display: scale (0 — auto) или refresh экрана name. Главному — monScale и refresh, внешнему — outs (place). Масштаб
     // меняет размер — край к соседу поправит settle после чтения
@@ -172,7 +186,7 @@ Singleton {
         if (!m) return;
         if (m.name !== mon.name) return place(name, m.x, m.y, { [k]: v });
         store[k === "scale" ? "monScale" : "refresh"] = v;
-        monitor();
+        monitor(false, true);
     }
     // экран name — в x, y (логические px hypr), extra — его поля в outs. Все внешние прибиваются явными pos от главного там, где
     // стоят: правило без позиции hypr поставил бы на auto, и соседи съехали бы
@@ -185,7 +199,7 @@ Singleton {
             o[key(m)] = Object.assign({}, out(m), m.name === name ? extra : null, { pos: [p.x - b.x, p.y - b.y] });
         }
         store.outs = o;
-        monitor();
+        monitor(false, true);
     }
     // prefs → display «reset»: забыть места, масштаб и герцы внешних — снова как в конфиге hypr (user.lua). Правила шелла живут
     // в hypr до перечитывания конфига — его и просим; остальное вернёт configreloaded (shell.qml)
@@ -270,7 +284,7 @@ Singleton {
     // в первые ~0.5 с жизни лока, роняет qs (#5)
     function idle() {
         idleDone = true;
-        const s = store, dpms = a => `hyprctl dispatch 'hl.dsp.dpms("${a}")'`;
+        const s = store, dpms = a => `hyprctl dispatch dpms ${a}`;
         const at = (min, on, back) => min ? `\nlistener {\n    timeout = ${min * 60}\n    on-timeout = ${on}${back ? `\n    on-resume = ${back}` : ""}\n}\n` : "";
         const conf = "# demonshot: written by Rules.idle() from rules.json, do not edit by hand\n"
             + "general {\n    lock_cmd = ~/.config/quickshell/rice/rice lock\n    inhibit_sleep = 3\n"
