@@ -19,31 +19,38 @@ Item {
             bottom: root.bottom
             horizontalCenter: root.horizontalCenter
         }
-        color: Appearance?.colors.colTooltip ?? "#3C4043"
-        radius: Appearance?.rounding.verysmall ?? 7
+        color: Appearance.s1
+        border.width: 1
+        border.color: Appearance.s3
+        radius: Appearance.corner(8)
         opacity: shown ? 1 : 0
         implicitWidth: shown ? (tooltipTextObject.implicitWidth + 2 * root.horizontalPadding) : 0
         implicitHeight: shown ? (tooltipTextObject.implicitHeight + 2 * root.verticalPadding) : 0
         clip: true
 
         Behavior on implicitWidth {
-            animation: Appearance?.animation.elementMoveFast.numberAnimation.createObject(this)
+            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
         }
         Behavior on implicitHeight {
-            animation: Appearance?.animation.elementMoveFast.numberAnimation.createObject(this)
+            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
         }
         Behavior on opacity {
-            animation: Appearance?.animation.elementMoveFast.numberAnimation.createObject(this)
+            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
         }
 
-        StyledText {
+        Text {
             id: tooltipTextObject
             anchors.centerIn: parent
+            textFormat: Text.PlainText
             text: root.text
-            font.pixelSize: Appearance?.font.pixelSize.smaller ?? 14
-            font.hintingPreference: Font.PreferNoHinting
-            color: Appearance?.colors.colOnTooltip ?? "#FFFFFF"
+            font {
+                family: Appearance.font.family.title
+                pixelSize: 10
+                letterSpacing: 10 * 0.12
+                capitalization: Font.AllUppercase
+            }
+            color: Appearance.fg
             wrapMode: Text.Wrap
         }
-    }   
+    }
 }

@@ -1,13 +1,11 @@
-import QtQuick.Effects
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import "../../common"
 import "../../common/functions"
 import "../../services"
 
-Item { // Window
+Item {
     id: root
     property var toplevel
     property var windowData
@@ -21,21 +19,18 @@ Item { // Window
     property real xOffset: 0
     property real yOffset: 0
     property int widgetMonitorId: 0
-    
+
     property var targetWindowWidth: (windowData?.size[0] ?? 100) * scale
     property var targetWindowHeight: (windowData?.size[1] ?? 100) * scale
     property bool hovered: false
     property bool pressed: false
 
-    property var iconToWindowRatio: 0.25
-    property var xwaylandIndicatorToIconRatio: 0.35
-    property var iconToWindowRatioCompact: 0.45
+    property var iconToWindowRatio: 0.24
+    property var iconToWindowRatioCompact: 0.42
     property var entry: DesktopEntries.heuristicLookup(windowData?.class)
     property var iconPath: Quickshell.iconPath(entry?.icon ?? windowData?.class ?? "application-x-executable", "image-missing")
-    property bool compactMode: Appearance.font.pixelSize.smaller * 4 > targetWindowHeight || Appearance.font.pixelSize.smaller * 4 > targetWindowWidth
+    property bool compactMode: targetWindowHeight < 68 || targetWindowWidth < 96
 
-    property bool indicateXWayland: windowData?.xwayland ?? false
-    
     x: initX
     y: initY
     width: Math.min((windowData?.size[0] ?? 100) * root.scale, availableWorkspaceWidth)
@@ -62,9 +57,9 @@ Item { // Window
     Rectangle {
         id: clipContainer
         anchors.fill: parent
-        radius: Appearance.rounding.windowRounding * root.scale
+        radius: Appearance.corner(6)
         clip: true
-        color: "transparent"
+        color: Appearance.s1
 
         ScreencopyView {
             id: windowPreview
@@ -74,39 +69,24 @@ Item { // Window
 
             Rectangle {
                 anchors.fill: parent
-                radius: Appearance.rounding.windowRounding * root.scale
-                color: pressed ? ColorUtils.transparentize(Appearance.colors.colLayer2Active, 0.5) : 
-                    hovered ? ColorUtils.transparentize(Appearance.colors.colLayer2Hover, 0.7) : 
-                    ColorUtils.transparentize(Appearance.colors.colLayer2)
-                border.color : ColorUtils.transparentize(Appearance.m3colors.m3outline, 0.7)
-                border.width : 1
+                radius: Appearance.corner(6)
+                color: pressed ? ColorUtils.transparentize(Appearance.bg, 0.45)
+                     : hovered ? ColorUtils.transparentize(Appearance.bg, 0.85)
+                     : ColorUtils.transparentize(Appearance.bg, 0.72)
+                border.width: pressed || hovered ? 1.5 : 1
+                border.color: pressed ? Appearance.accent : hovered ? Appearance.fg : Appearance.s3
             }
-
-        ColumnLayout {
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.right: parent.right
-            spacing: Appearance.font.pixelSize.smaller * 0.5
 
             Image {
                 id: windowIcon
-                property var iconSize: {
-                    return Math.min(targetWindowWidth, targetWindowHeight) * (root.compactMode ? root.iconToWindowRatioCompact : root.iconToWindowRatio) / (root.monitorData?.scale ?? 1);
-                }
-                Layout.alignment: Qt.AlignHCenter
+                anchors.centerIn: parent
+                property real iconSize: Math.min(48, Math.min(targetWindowWidth, targetWindowHeight) * (root.compactMode ? root.iconToWindowRatioCompact : root.iconToWindowRatio) / (root.monitorData?.scale ?? 1))
                 source: root.iconPath
                 width: iconSize
                 height: iconSize
                 sourceSize: Qt.size(iconSize, iconSize)
-
-                Behavior on width {
-                    animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
-                }
-                Behavior on height {
-                    animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
-                }
+                opacity: hovered ? 1.0 : 0.88
             }
         }
-    }
     }
 }

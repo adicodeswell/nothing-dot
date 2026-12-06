@@ -25,6 +25,7 @@ Scope {
             WlrLayershell.namespace: "quickshell:overview"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
             mask: Region {
@@ -34,8 +35,8 @@ Scope {
             anchors {
                 top: true
                 bottom: true
-                left: !(Config?.options.overview.enable ?? true) 
-                right: !(Config?.options.overview.enable ?? true) 
+                left: true
+                right: true
             }
 
             HyprlandFocusGrab {
@@ -69,31 +70,39 @@ Scope {
                 }
             }
 
-            implicitWidth: columnLayout.implicitWidth
-            implicitHeight: columnLayout.implicitHeight
-
             Item {
                 id: keyHandler
                 anchors.fill: parent
                 visible: GlobalStates.overviewOpen
                 focus: GlobalStates.overviewOpen
 
+                Rectangle {
+                    anchors.fill: parent
+                    color: Qt.rgba(Appearance.bg.r, Appearance.bg.g, Appearance.bg.b, Appearance.light ? 0.80 : 0.74)
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: GlobalStates.overviewOpen = false
+                    }
+                }
+
                 Keys.onPressed: event => {
-                    if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return) {
+                    if (event.key === Qt.Key_Escape || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         GlobalStates.overviewOpen = false;
                         event.accepted = true;
-                    } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right || event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                    } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right
+                               || event.key === Qt.Key_Up || event.key === Qt.Key_Down
+                               || event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                         const workspacesPerGroup = Config.options.overview.rows * Config.options.overview.columns;
                         const currentId = Hyprland.focusedMonitor?.activeWorkspace?.id ?? 1;
                         const currentGroup = Math.floor((currentId - 1) / workspacesPerGroup);
                         const minWorkspaceId = currentGroup * workspacesPerGroup + 1;
                         const maxWorkspaceId = minWorkspaceId + workspacesPerGroup - 1;
-                        
+
                         let targetId;
-                        if (event.key === Qt.Key_Left) {
+                        if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
                             targetId = currentId - 1;
                             if (targetId < minWorkspaceId) targetId = maxWorkspaceId;
-                        } else if (event.key === Qt.Key_Right) {
+                        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
                             targetId = currentId + 1;
                             if (targetId > maxWorkspaceId) targetId = minWorkspaceId;
                         } else if (event.key === Qt.Key_Up) {
@@ -103,24 +112,17 @@ Scope {
                             targetId = currentId + Config.options.overview.columns;
                             if (targetId > maxWorkspaceId) targetId -= workspacesPerGroup;
                         }
-                        
+
                         Hyprland.dispatch(`hl.dsp.focus({ workspace = ${targetId} })`);
                         event.accepted = true;
                     }
                 }
-            }
-
-            ColumnLayout {
-                id: columnLayout
-                visible: GlobalStates.overviewOpen
-                anchors {
-                    horizontalCenter: parent.horizontalCenter
-                    top: parent.top
-                    topMargin: 100
-                }
 
                 Loader {
                     id: overviewLoader
+                    anchors.centerIn: parent
+                    width: item ? item.implicitWidth : 0
+                    height: item ? item.implicitHeight : 0
                     active: GlobalStates.overviewOpen && (Config?.options.overview.enable ?? true)
                     sourceComponent: OverviewWidget {
                         panelWindow: root
@@ -130,7 +132,7 @@ Scope {
             }
         }
     }
-    
+
     IpcHandler {
         target: "overview"
 
