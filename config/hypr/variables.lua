@@ -100,7 +100,7 @@ return {
     kbToggleGroup              = "SUPER + Comma",
 
     -- Window Action
-    kbMoveWindow               = "SUPER + Z",
+    kbMoveWindow               = "SUPER + mouse:272",
     kbResizeWindow             = "SUPER + X",
     kbWindowPip                = "SUPER + ALT + backslash",
     kbPinWindow                = "SUPER + SHIFT + P", -- Super+P — vpn-договор
@@ -113,7 +113,7 @@ return {
     kbSpecialWs                = "SUPER + S",
     kbSystemMonitorWs          = "CTRL + SHIFT + Escape",
     kbMusicWs                  = "SUPER + grave",
-    kbCommunicationWs          = "SUPER + M",
+    kbCommunicationWs          = "SUPER + Z",
     kbTodoWs                   = "SUPER + R",
 
     -- Apps

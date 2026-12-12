@@ -18,7 +18,7 @@ hl.config({
 
     binds = {
         scroll_event_delay = 0,
-        workspace_back_and_forth = true,
+        workspace_back_and_forth = false,
     },
 
     cursor = {

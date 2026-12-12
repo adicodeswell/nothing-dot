@@ -3,17 +3,24 @@ local vars = require("variables")
 local function wsaction(action, range, i)
     return function()
         local activews = hl.get_active_workspace()
-        if activews then
-            local id = activews.id
-            local s  = (i - 1) * 10 + (id % 10)
-            local t  = math.floor((id - 1) / 10) * 10 + i
-            local z  = (range == "group") and s or t
+        local mon = hl.get_active_monitor()
+        local id = (activews and activews.id and activews.id > 0) and activews.id
+            or (mon and mon.active_workspace and mon.active_workspace.id and mon.active_workspace.id > 0) and mon.active_workspace.id
+            or 1
+        local s = (i - 1) * 10 + (id % 10)
+        local t = math.floor((id - 1) / 10) * 10 + i
+        local z = (range == "group") and s or t
 
-            if action == "move" then
-                return hl.dispatch(hl.dsp.window.move({ workspace = z }))
-            else
-                return hl.dispatch(hl.dsp.focus({ workspace = z }))
+        if action == "move" then
+            return hl.dispatch(hl.dsp.window.move({ workspace = z }))
+        else
+            -- Close any open special workspace on the active monitor before switching
+            local special = mon and (mon.active_special_workspace or mon.special_workspace or mon.specialWorkspace)
+            local sname = type(special) == "table" and special.name or (type(special) == "string" and special or nil)
+            if sname and sname ~= "" then
+                hl.dispatch(hl.dsp.workspace.toggle_special(sname:gsub("^special:", "")))
             end
+            return hl.dispatch(hl.dsp.focus({ workspace = z }))
         end
     end
 end

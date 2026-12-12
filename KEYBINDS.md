@@ -35,7 +35,7 @@ All keybindings are defined in [`config/hypr/variables.lua`](config/hypr/variabl
 | :--- | :--- |
 | `Super + S` | Toggle general scratchpad |
 | `Super + \`` (grave) | Toggle Music workspace (`spotify-launcher`) |
-| `Super + M` | Toggle Communication workspace (`WhatsApp` in Firefox) |
+| `Super + Z` | Toggle Communication workspace (`WhatsApp` in Firefox) |
 | `Super + R` | Toggle Todo workspace (`planify`) |
 | `Ctrl + Shift + Escape` | Toggle System Monitor (`btop`) |
 
@@ -48,8 +48,8 @@ All keybindings are defined in [`config/hypr/variables.lua`](config/hypr/variabl
 | `Super + Alt + Space` | Toggle floating |
 | `Super + Shift + P` | Pin floating window |
 | `Super + Alt + \` | Picture-in-Picture |
-| `Super + Left-Click` / `Super + Shift + Left-Click` / `Super + X` / `Super + Z` | Resize / Move window |
-| `Super + Right-Click` | Resize window |
+| `Super + Left-Click` / `Super + Shift + Left-Click` | Move / drag window |
+| `Super + Right-Click` / `Super + X` | Resize window |
 | `Ctrl + Super + \` | Center floating window |
 | `Ctrl + Super + Alt + \` | Resize floating window to 55% × 70% & center |
 | `Super + Arrow Keys` | Move focus |
