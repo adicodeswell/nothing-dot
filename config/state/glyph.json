@@ -21,7 +21,7 @@
         "net",
         "media"
     ],
-    "deckHover": true,
+    "deckHover": false,
     "dnd": false,
     "edges": true,
     "gif": "",

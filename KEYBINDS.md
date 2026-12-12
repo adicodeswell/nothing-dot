@@ -7,7 +7,7 @@ All keybindings are defined in [`config/hypr/variables.lua`](config/hypr/variabl
 | :--- | :--- |
 | `Super` (tap) | App Launcher |
 | `Super + Tab` | Workspace Overview (`overview` daemon) |
-| `Super + Space` | Bottom Deck Dashboard (`Altar`) |
+| `Super + B` | Bottom Deck Dashboard (`Altar`) |
 | `Super + I` | Shell Settings (`Prefs`) |
 | `Super + N` | Quick Settings (`Ward`) |
 | `Super + A` | Quick Settings toggle |

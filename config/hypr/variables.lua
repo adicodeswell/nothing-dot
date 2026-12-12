@@ -126,7 +126,7 @@ return {
     kbOverview                 = "SUPER + Tab",
     kbSession                  = "CTRL + ALT + Delete",
     kbPower                    = "SUPER + Escape",
-    kbAltar                    = "SUPER + Space",
+    kbAltar                    = "SUPER + B",
     kbLock                     = "SUPER + L",
     kbRestoreLock              = "SUPER + ALT + L",
 }
