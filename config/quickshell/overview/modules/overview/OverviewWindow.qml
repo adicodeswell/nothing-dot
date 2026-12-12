@@ -42,9 +42,11 @@ Item {
     layer.mipmap: true
 
     Behavior on x {
+        enabled: !root.pressed
         animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
     }
     Behavior on y {
+        enabled: !root.pressed
         animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
     }
     Behavior on width {
@@ -74,7 +76,7 @@ Item {
                      : hovered ? ColorUtils.transparentize(Appearance.bg, 0.85)
                      : ColorUtils.transparentize(Appearance.bg, 0.72)
                 border.width: pressed || hovered ? 1.5 : 1
-                border.color: pressed ? Appearance.accent : hovered ? Appearance.fg : Appearance.s3
+                border.color: (pressed || hovered) ? Appearance.fg : Appearance.s3
             }
 
             Image {

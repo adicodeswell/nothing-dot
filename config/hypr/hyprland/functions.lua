@@ -14,11 +14,11 @@ local function wsaction(action, range, i)
         if action == "move" then
             return hl.dispatch(hl.dsp.window.move({ workspace = z }))
         else
-            -- Close any open special workspace on the active monitor before switching
-            local special = mon and (mon.active_special_workspace or mon.special_workspace or mon.specialWorkspace)
-            local sname = type(special) == "table" and special.name or (type(special) == "string" and special or nil)
-            if sname and sname ~= "" then
-                hl.dispatch(hl.dsp.workspace.toggle_special(sname:gsub("^special:", "")))
+            -- Close any open special workspace on the active monitor before switching (Hyprland 0.57 Lua API)
+            local special = hl.get_active_special_workspace and hl.get_active_special_workspace()
+            if special and special.name and special.name ~= "" then
+                local name = (special.name:gsub("^special:", ""))
+                hl.dispatch(hl.dsp.workspace.toggle_special(name))
             end
             return hl.dispatch(hl.dsp.focus({ workspace = z }))
         end

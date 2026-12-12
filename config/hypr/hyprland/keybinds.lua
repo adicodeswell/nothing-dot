@@ -14,7 +14,7 @@ for _, key in ipairs({
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
     -- Super+<key> binds below
     "Q", "W", "E", "R", "T", "A", "D", "F", "G", "K", "L", "C", "V", "M", "N", "P",
-    "Z", "X", "U", "S", "H", "I", "B", "Tab", "space", "Escape", "Return", "KP_Enter",
+    "Z", "X", "U", "S", "H", "J", "I", "B", "Tab", "space", "Escape", "Return", "KP_Enter",
     "Comma", "Period", "Minus", "Equal", "Backslash", "grave",
     "left", "right", "up", "down",
     "Page_Up", "Page_Down", "F12",
@@ -31,6 +31,7 @@ hl.bind("SUPER + I", hl.dsp.global("shell:settings"))
 hl.bind("SUPER + N", hl.dsp.global("shell:ward"))
 hl.bind("SUPER + P", hl.dsp.global("shell:pact"))
 hl.bind("SUPER + A", hl.dsp.global("shell:quick")) -- быстрые настройки glyph
+hl.bind("SUPER + J", hl.dsp.global("shell:barToggle")) -- hide/unhide left or top bar
 hl.bind("SUPER + SHIFT + W", hl.dsp.global("shell:wall")) -- обои glyph
 hl.bind(vars.kbSession, hl.dsp.global("shell:power"))
 hl.bind(vars.kbPower, hl.dsp.global("shell:power"))

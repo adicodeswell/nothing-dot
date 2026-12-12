@@ -25,31 +25,38 @@ PanelWindow {
 
     readonly property bool vert: Theme.state.barAt !== "top" // всё, кроме top (и неизвестное), — слева
     anchors { left: true; right: !vert; top: true; bottom: vert }
-    implicitWidth: Math.ceil(78 * Theme.s)  // сбоку
+    implicitWidth: Math.ceil(62 * Theme.s)  // сбоку (4 + 54 + 4, symmetric)
     implicitHeight: Math.ceil(76 * Theme.s) // сверху
     color: "transparent"
     WlrLayershell.namespace: "glyph-bar"
-    WlrLayershell.layer: WlrLayer.Overlay
-    exclusionMode: (root.vert || root.locked) ? ExclusionMode.Normal : ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Top
+    exclusiveZone: root.locked ? (root.vert ? root.implicitWidth : root.implicitHeight) : 0
 
-    property bool locked: Theme.state.barLocked !== false
+    readonly property bool locked: Theme.state.barLocked !== false
+    onLockedChanged: {
+        if (!locked) {
+            dwellTimer.stop();
+            leaveTimer.stop();
+            root.hoveredBar = false;
+        }
+    }
     property bool hoveredBar: false
     readonly property bool barHovered: (topHov?.hovered ?? false) || (pillHov?.hovered ?? false)
     onBarHoveredChanged: {
         if (barHovered) {
             leaveTimer.stop();
-            if (!root.hoveredBar && !root.locked) dwellTimer.restart();
+            if (!root.hoveredBar && !root.locked && !root.vert) dwellTimer.restart();
         } else {
             dwellTimer.stop();
             if (root.hoveredBar && !root.locked) leaveTimer.restart();
         }
     }
 
-    readonly property bool revealed: locked || hoveredBar || pop.visible
-    property real t: (root.vert || root.locked || root.revealed) ? 1 : 0
+    readonly property bool revealed: root.vert ? root.locked : (root.locked || hoveredBar || pop.visible)
+    property real t: root.revealed ? 1 : 0
     Behavior on t { NumberAnimation { duration: 250; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
 
-    Timer { id: dwellTimer; interval: 100; onTriggered: root.hoveredBar = true }
+    Timer { id: dwellTimer; interval: 100; onTriggered: if (!root.vert) root.hoveredBar = true }
     Timer { id: leaveTimer; interval: 600; onTriggered: if (!root.locked) root.hoveredBar = false }
 
     readonly property real sW: (pill.width + 48) * Theme.s
@@ -59,8 +66,8 @@ PanelWindow {
     mask: Region {
         x: root.vert ? 0 : (root.revealed ? root.sX : 0)
         y: 0
-        width: root.vert ? root.width : (root.revealed ? root.sW : root.width)
-        height: root.vert ? root.height : (root.revealed ? root.sH : 12)
+        width: root.vert ? (root.locked ? root.width : 0) : (root.revealed ? root.sW : root.width)
+        height: root.vert ? (root.locked ? root.height : 0) : (root.revealed ? root.sH : 12)
     }
 
     readonly property int active: Hyprland.focusedWorkspace?.id ?? 0
@@ -190,14 +197,14 @@ PanelWindow {
 
         Rectangle {
             id: pill
-            x: root.vert ? 14 : (parent.width - width) / 2
-            y: root.vert ? 14 : ((1 - root.t) * (-height - 18) + 8)
-            width: root.vert ? 64 : (topRow.width + (pillHov.hovered ? 40 : 28))
-            height: root.vert ? parent.height - 28 : 46
-            radius: root.vert ? Theme.corner(32) : 23
+            x: root.vert ? ((1 - root.t) * (-width - 20) + 4) : (parent.width - width) / 2
+            y: root.vert ? 4 : ((1 - root.t) * (-height - 18) + 8)
+            width: root.vert ? 54 : (topRow.width + (pillHov.hovered ? 40 : 28))
+            height: root.vert ? parent.height - 8 : 46
+            radius: root.vert ? Theme.corner(27) : 23
             color: root.vert ? Theme.s1 : Qt.rgba(Theme.s1.r, Theme.s1.g, Theme.s1.b, 0.78)
             border { width: 1; color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, pillHov.hovered ? 0.16 : 0.1) }
-            opacity: root.vert ? 1 : (0.15 + 0.85 * root.t)
+            opacity: root.vert ? root.t : (0.15 + 0.85 * root.t)
 
             Behavior on width { NumberAnimation { duration: Theme.t; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.glide } }
             Behavior on border.color { ColorAnimation { duration: 200 } }
@@ -503,8 +510,7 @@ PanelWindow {
                         onReleased: lockBtn.scale = 1.0
                         onCanceled: lockBtn.scale = 1.0
                         onClicked: {
-                            root.locked = !root.locked;
-                            Theme.state.barLocked = root.locked;
+                            Theme.state.barLocked = !root.locked;
                         }
                         onWheel: wheel => root.onBarWheel(wheel)
                     }

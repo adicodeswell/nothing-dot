@@ -249,6 +249,7 @@ Item {
                             window.pressed = false
                             window.Drag.active = false
                             root.draggingFromWorkspace = -1
+                            root.draggingTargetWorkspace = -1
                             if (targetWorkspace !== -1 && targetWorkspace !== windowData?.workspace.id) {
                                 Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${targetWorkspace}, silent = true, window = "address:${window.windowData?.address}" })`)
                                 updateWindowPosition.restart()
@@ -289,15 +290,23 @@ Item {
                 z: root.windowZ
                 width: root.workspaceImplicitWidth
                 height: root.workspaceImplicitHeight
-                color: ColorUtils.transparentize(Appearance.accent, 0.94)
+                color: ColorUtils.transparentize(Appearance.fg, 0.95)
                 radius: Appearance.corner(10)
-                border.width: 2
-                border.color: Appearance.accent
+                border.width: 1.5
+                border.color: ColorUtils.transparentize(Appearance.fg, 0.2)
                 Behavior on x {
-                    animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    NumberAnimation {
+                        duration: 220
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                    }
                 }
                 Behavior on y {
-                    animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    NumberAnimation {
+                        duration: 220
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.expressiveDefaultSpatial
+                    }
                 }
             }
         }
